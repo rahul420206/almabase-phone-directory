@@ -1,14 +1,16 @@
-from django.urls import path
-from app.api.viewsets.user import CreateUser
-from app.api.router.user import urlpatterns as userAPI
-from app.api.router.scam import urlpatterns as scamAPI
-from app.api.router.search import urlpatterns as searchAPI
-from app.api.router.contact import urlpatterns as contactAPI
+# app/api/router/urls.py
+from app.api.router.user import urlpatterns as user_urls
+from app.api.router.scam import urlpatterns as scam_urls
+from app.api.router.search import urlpatterns as search_urls
+from app.api.router.contact import urlpatterns as contact_urls
+from app.api.router.interaction import urlpatterns as interaction_urls
+from app.api.router.dashboard import urlpatterns as dashboard_urls
 
-
-api_urls = [
-    *userAPI,
-    *scamAPI,
-    *searchAPI,
-    *contactAPI,
+urlpatterns = [
+    *user_urls,
+    *scam_urls,
+    *search_urls,
+    *contact_urls,
+    *interaction_urls,
+    *dashboard_urls,
 ]

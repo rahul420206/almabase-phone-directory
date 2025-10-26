@@ -6,6 +6,8 @@ from app.serializers import output
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from django.core.paginator import Paginator
+from app.serializers.output import SearchOutputSerializer
 
 def get_query_type(query):
     query_type_map = {
@@ -21,61 +23,68 @@ def get_query_type(query):
 
 
 class SearchView(APIView):
-    permission_classems = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated,)
     authentication_classes = (JWTAuthentication,)
-    output_serializer_class = output.SearchOutputSerializer
 
     def get(self, request):
-        query = request.query_params.get('q', None)
-        results = []
-
-        search_type = get_query_type(query)
+        query = request.GET.get('q', '').strip()
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 10))
 
         if not query:
-            return Response({'error': 'Search query is required.'}, status=400)
-        
-        if search_type == 'phone_number':
-            user_exact_matches = User.objects.filter(phone_number=query)
+            return Response({"error": "Query parameter 'q' is required."}, status=400)
 
-            if user_exact_matches.exists():
-                results = user_exact_matches
-            
-            else:
-                contact_exact_matches = Contact.objects.filter(phone_number=query)
-                if contact_exact_matches.exists():
-                    results = contact_exact_matches
+        cleaned_phone = ''.join(filter(str.isdigit, query))
+        if len(cleaned_phone) == 10:
+            cleaned_phone = cleaned_phone
+        elif len(cleaned_phone) == 12 and cleaned_phone.startswith('91'):
+            cleaned_phone = cleaned_phone[2:]
+        else:
+            cleaned_phone = None
 
-        elif search_type == 'full_name':
-            user_starts_with = User.objects.filter(
-                Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
-            )
-            user_contains = User.objects.filter(
-                Q(first_name__icontains=query) | Q(last_name__icontains=query)
-            ).exclude(
-                Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
-            )
+        results = []
 
+        if cleaned_phone:
+            phone_matches = list(User.objects.filter(phone_number=cleaned_phone)) + \
+                           list(Contact.objects.filter(phone_number=cleaned_phone))
+            results.extend(phone_matches)
 
-            contact_starts_with = Contact.objects.filter(
-                Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
-            )
-            contact_contains = Contact.objects.filter(
-                Q(first_name__icontains=query) | Q(last_name__icontains=query)
-            ).exclude(
-                Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
-            )
+        name_starts = list(User.objects.filter(
+            Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
+        )) + list(Contact.objects.filter(
+            Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
+        ))
 
-            results = list(user_starts_with) + list(contact_starts_with) + list(user_contains) + list(contact_contains)
+        name_contains = list(User.objects.filter(
+            Q(first_name__icontains=query) | Q(last_name__icontains=query)
+        ).exclude(
+            Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
+        )) + list(Contact.objects.filter(
+            Q(first_name__icontains=query) | Q(last_name__icontains=query)
+        ).exclude(
+            Q(first_name__istartswith=query) | Q(last_name__istartswith=query)
+        ))
 
-        
-        if isinstance(query, str) and query.strip() == '' and not results:
-            results = list(User.objects.all()[:1])
+        all_results = results + name_starts + name_contains
 
-        output_serializer = self.output_serializer_class(results, many=True)
+        seen = set()
+        unique_results = []
+        for obj in all_results:
+            obj_id = (obj.__class__.__name__, obj.id)
+            if obj_id not in seen:
+                seen.add(obj_id)
+                unique_results.append(obj)
 
-        return Response(output_serializer.data)
+        paginator = Paginator(unique_results, page_size)
+        page_obj = paginator.get_page(page)
 
-        
+        serializer = SearchOutputSerializer(page_obj.object_list, many=True)
+        return Response({
+            "count": paginator.count,
+            "page": page,
+            "page_size": page_size,
+            "results": serializer.data
+        })
 
 class SearchDetailsView(APIView):
     permission_classes = (IsAuthenticated,)
