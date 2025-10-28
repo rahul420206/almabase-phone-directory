@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login</title>
+</head>
+<body>
+  <h2>Login / Register</h2>
+  <input type="text" id="phone" placeholder="Phone (10 digits)" /><br><br>
+  <input type="password" id="pass" placeholder="Password" /><br><br>
+  <input type="text" id="name" placeholder="Name (optional on login)" /><br><br>
+  <button onclick="login()">Login / Register</button>
+  <p id="msg"></p>
+
+  <script>
+    function login() {
+      const phone = document.getElementById('phone').value;
+      const pass = document.getElementById('pass').value;
+      const name = document.getElementById('name').value;
+
+      fetch('/api/user/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone_number: phone, password: pass, first_name: name })
+      })
+      .then(r => r.json().then(data => ({status: r.status, body: data})))
+      .then(res => {
+        if (res.status === 200 || res.status === 201) {
+          localStorage.setItem('access_token', res.body.access_token);
+          window.location.href = '/dashboard/';
+        } else {
+          document.getElementById('msg').textContent = 'Error: ' + JSON.stringify(res.body);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

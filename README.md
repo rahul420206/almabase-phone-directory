@@ -1,10 +1,17 @@
+# Images
+
+![Dashboard Screenshot](app/app/assets/dashboard.png)
+
+![Dashboard Screenshot](app/app/assets/login.png)
+
 # Spam Contacts
-Spam-contacts demonstrates a secure REST API design. 
+
+Spam-contacts demonstrates a secure REST API design.
 It explores functionalities like user management, spam marking, and searchable contact details, ideal for building spam identification and people search features.
 
 # Tech Stack
-Django, PostgreSQL
 
+Django, PostgreSQL
 
 # How to build project?
 
@@ -45,4 +52,3 @@ The django app will run on http://localhost:8000
 ```shell
 python app/manage.py populate
 ```
-

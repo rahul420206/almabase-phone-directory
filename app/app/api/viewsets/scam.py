@@ -20,16 +20,18 @@ class CreateScamRecord(APIView):
         user = request.user
         with transaction.atomic():
             try:
+                phone_number = input_serializer.validated_data['phone_number']
+                data = input_serializer.validated_data.copy()
+                data.pop('phone_number', None) 
                 scam = ScamRecord.objects.create(
                     reported_by=user,
                     created_by=user,
                     updated_by=user,
-                    **input_serializer.validated_data
+                    phone_number=phone_number,
+                    **data  
                 )
                 output_serializer = self.output_serializer_class(scam)
             except Exception as e:
-                return Response({'error': str(e)},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
             
             return Response(output_serializer.data, status=status.HTTP_201_CREATED)
